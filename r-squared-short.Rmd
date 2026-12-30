@@ -1,9 +1,9 @@
 ---
 title: "A New (Old) Goodness of Fit Metric for Multidimensional Outcomes"
 abstract: >
-  This research proposes a new (old) metric for evaluating goodness of fit. The canonical coefficient of determination, R-squared, is useful only for outcomes in one dimension. We propose an extension of the traditional R-squared, valid when one is simultaneously predicting multiple variables. This metric is included in the mvrsquared package, currently on CRAN. We demonstrate its use in several contexts: responses with 2 and 4 dimensions, function-on-function regression, and probabilistic topic modeling. 
+  This research proposes a new (old) metric for evaluating goodness of fit. The canonical coefficient of determination, R-squared, is useful only for outcomes in one dimension. We derive and interpret an extension of the traditional R-squared, valid when one is simultaneously predicting multiple variables. This metric is included in the mvrsquared package, currently on CRAN. We demonstrate its use in several contexts: responses with 2 and 4 dimensions, function-on-function regression, and probabilistic topic modeling. 
 author:
-  - Tommy Jones (Foundation)
+  - Tommy Jones (Georgetown University)
   - Mark J. Meyer (Georgetown University)
 bibliography: [r-squared-short.bib]
 geometry: margin=1in
@@ -13,10 +13,11 @@ output:
   bookdown::pdf_document2:
     number_sections: true
     toc: false
+    keep_tex: true
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = FALSE, cache = FALSE, message = FALSE)
+knitr::opts_chunk$set(echo = FALSE, cache = FALSE, message = FALSE, fig.path = "figures/")
 
 options(tinytex.verbose = TRUE)
 
@@ -27,9 +28,9 @@ library(tidyverse)
 # Introduction
 The coefficient of determination---$R^2$---is a popular goodness of fit metric for linear models. It has appealing properties such as a lower bound of zero, an upper bound of one, and is interpretable as the proportion of variance in the outcome that is attributed to the predictors. $R^2$'s appeal is so strong that nearly all statistical software reports $R^2$ by default when fitting linear models.
 
-Several other pseudo $R^2$ measures have been developed for other use cases, such as Cox and Snell's $R^2$ [@cox1989analysis] or McFadden's $R^2$ [@mcfadden1977application]. To our knowledge our research is the first time anyone has proposed a variation of $R^2$ for models predicting an outcome in multiple dimensions---where each $\boldsymbol{y}_i$ is a vector. Multidimensional outcomes occur in settings such as modeling simultaneous equations or multivariate distributions. Our $R^2$ is derived from a geometric interpretation of the standard definition of $R^2$. 
+Several other pseudo $R^2$ measures have been developed for other use cases, such as Cox and Snell's $R^2$ [@cox1989analysis] or McFadden's $R^2$ [@mcfadden1977application]. For outcomes in multiple dimensions---where each $\boldsymbol{y}_i$ is a vector---pooling squared errors across outcomes is established practice in special cases. Redundancy analysis [@vandenwollenberg1977] and PERMANOVA with Euclidean distances [@anderson2001; @mcardle2001] partition the same sums of squares for least-squares fits, and scikit-learn's \texttt{r2\_score} [@scikitlearn] has computed the pooled ratio since at least 2013, now through its \texttt{variance\_weighted} option. We arrived at the same quantity independently, from a geometric interpretation of the standard definition of $R^2$. Our contribution is to derive and interpret it for predictions from any model, extend it to partial $R^2$, and provide an implementation that scales to large, sparse data. Multidimensional outcomes occur in settings such as modeling simultaneous equations or multivariate distributions.
 
-In the univariate case, our $R^2$ calculation yields the same result as the traditional $R^2$, with the same properties. In the multivariate case, there is no lower bound of zero but we argue that this does not negatively affect interpretation. We provide this multivariate $R^2$ calculation in an R package [@rlang], _mvrsquared_, which available on CRAN. [@cran] In this manuscript, we describe its derivation in more detail, apply it to four multidimensional use cases, and describe the use of the _mvrsquared_ package.
+In the univariate case, our $R^2$ calculation yields the same result as the traditional $R^2$, with the same properties. In the multivariate case, there is no lower bound of zero but we argue that this does not negatively affect interpretation. We provide this multivariate $R^2$ calculation in an R package [@rlang], _mvrsquared_, which is available on CRAN. [@cran] In this manuscript, we describe its derivation in more detail, apply it to four multidimensional use cases, and describe the use of the _mvrsquared_ package.
 
 # A geometric interpretation of $R^2$
 Let $SSE$ denote the sum of squared errors and $SST$ be the total sum of squares. The standard, model free, definition of $R^2$ is then
@@ -49,10 +50,10 @@ $SSE$ and $SST$ may be viewed as a sum of squared Euclidean distances in $\mathb
 \label{eqn:r21D}
     R^2 
     \equiv 
-    \frac{\sum_{i=1}^n{d(y_i, \hat{y})^2}}{\sum_{i=1}^n{d(y_i,\bar{y})^2}}
+    1 - \frac{\sum_{i=1}^n{d(y_i, \hat{y}_i)^2}}{\sum_{i=1}^n{d(y_i,\bar{y})^2}}
 \end{equation} 
 
-Generalizing to $M$ dimensions, the Euclidean distance becomes $d(\boldsymbol{p},\boldsymbol{q}) = \sqrt{\sum_{j=1}^M(p_j - q_j)^2}$ where $p_j$ and $q_j$ are the $j$th elements of the $M \times 1$ vectors $\boldsymbol{p}$ and $\boldsymbol{q}$, respectively. Equation \eqref{eqn:r21D} is straight-forward to generalize to the $M$ dimensional case. Let $\boldsymbol{y}_i$ and $\hat{\boldsymbol{y}}_i$ be the $M$-dimensional vectors of observed outcomes and predictions for response $i$. We may rewrite Equation \eqref{eqn:r21D} as
+Generalizing to $M$ dimensions, the Euclidean distance becomes $d(\boldsymbol{p},\boldsymbol{q}) = \sqrt{\sum_{j=1}^M(p_j - q_j)^2}$ where $p_j$ and $q_j$ are the $j$th elements of the $M \times 1$ vectors $\boldsymbol{p}$ and $\boldsymbol{q}$, respectively. Equation \eqref{eqn:r21D} is straightforward to generalize to the $M$ dimensional case. Let $\boldsymbol{y}_i$ and $\hat{\boldsymbol{y}}_i$ be the $M$-dimensional vectors of observed outcomes and predictions for response $i$. We may rewrite Equation \eqref{eqn:r21D} as
 
 \begin{align}
 \label{eqn:r2def2}
@@ -119,20 +120,20 @@ for(j in 1:nrow(mymat)){
 One may also compute the partial $R^2$ as in the traditional case using the formula
 
 \begin{align}
-    R^2_{k} &= 1 - \frac{SSE_{partial}}{SSE_{full}}\\
-        &= 1 - \frac{\sum_{i=1}^n d(\boldsymbol{y}_i^{(-k)},\bar{\boldsymbol{y}}^{(-k)})^2}{\sum_{i=1}^n d(\boldsymbol{y}_i,\bar{\boldsymbol{y}})^2}
+    R^2_{k} &= 1 - \frac{SSE_{full}}{SSE_{partial}}\\
+        &= 1 - \frac{\sum_{i=1}^n d(\boldsymbol{y}_i,\hat{\boldsymbol{y}}_i)^2}{\sum_{i=1}^n d(\boldsymbol{y}_i,\hat{\boldsymbol{y}}_i^{(-k)})^2}
 \end{align}
 
-where $SSE_{partial}$ is the sum of squared errors of a model excluding the $k$-th predictor variable, denoted with a $(-k)$ superscript. We demonstrate the use of partial $R^2$ for multidimensional outcomes in the topic modeling application, below.
+where $SSE_{full}$ is the sum of squared errors of the model with all predictors and $SSE_{partial}$ is the sum of squared errors of a model excluding the $k$-th predictor variable, whose predictions are denoted with a $(-k)$ superscript. We demonstrate the use of partial $R^2$ for multidimensional outcomes in the topic modeling application, below.
 
 ## Properties of $R^2$ for multidimensional outcomes
 $R^2$ for multidimensional outcomes is maximized at one---representing perfect predictions. This can be observed by setting $\boldsymbol{y}_i = \hat{\boldsymbol{y}}_i\ \forall\ i$. It does not have a lower bound, as can be the case with certain circumstances with the traditional $R^2$ described by [@barten1987] and [@windmeijer1997]. Its interpretation remains straightforward even without a lower bound. When $R^2 = 0$, then $SSE = SST$ and the model is no better than predicting the mean outcome for each observation. Then, negative values of $R^2$ mean the model is even worse than predicting the mean outcome for every observation. 
 
-The $R^2$ given in (\ref{eqn:r2def2}) is sensitive to the scale of the dimensions of $\boldsymbol{Y}$, the $n\times M$ matrix of responses. This is a common property of Euclidean distance, exacerbated by squaring. Possible mitigating steps include standardizing the columns of $\boldsymbol{Y}$ before modeling or standardizing both the columns of $\boldsymbol{Y}$ and $\hat{\boldsymbol{Y}}$ after modeling. Results may differ between $R^2$ values calculated on standardized vs non-standardized responses, although we do not explore this in this manuscript. One may also substitute Euclidean distance for a distance measure that corrects for scale differences, such as Mahalanobis distance [@mahalanobis], for example.
+Equivalently, $R^2 = \sum_{m=1}^M w_m R^2_m$, where $R^2_m$ is the $R^2$ for the $m$-th outcome and $w_m = SST_m / SST$, so outcomes with larger variance receive more weight. The $R^2$ given in (\ref{eqn:r2def2}) is sensitive to the scale of the dimensions of $\boldsymbol{Y}$, the $n\times M$ matrix of responses. This is a common property of Euclidean distance, exacerbated by squaring. Possible mitigating steps include standardizing the columns of $\boldsymbol{Y}$ before modeling or standardizing both the columns of $\boldsymbol{Y}$ and $\hat{\boldsymbol{Y}}$ after modeling. Results may differ between $R^2$ values calculated on standardized vs non-standardized responses, although we do not explore this in this manuscript. One may also substitute Euclidean distance for a distance measure that corrects for scale differences, such as Mahalanobis distance [@mahalanobis], for example.
 
 # Applications
 
-We demonstrate the use of $R^2$ for multidimensional outcomes on four use cases: two multivariate regression models with varying values of $M$ and scalar covariates, a function-on-function regression model, and a probabilistic topic modeling. In the regression contexts, we employ the multivariate $R^2$ to conduct a simplified model selection for the purpose of illustration.
+We demonstrate the use of $R^2$ for multidimensional outcomes on four use cases: two multivariate regression models with varying values of $M$ and scalar covariates, a function-on-function regression model, and a probabilistic topic model. In the regression contexts, we employ the multivariate $R^2$ to conduct a simplified model selection for the purpose of illustration.
 
 ## Bivariate response
 
@@ -149,10 +150,19 @@ ami <- read_rds(
 options(knitr.kable.NA = '')
 
 ami |>
+  mutate(
+    # the saved labels say "qrs" where the fitted models used "pr"
+    # see R/01-multivariate-examples.R
+    model = recode(
+      model,
+      "Four covariates: amt, sex, qrs, diap" = "Four covariates: amt, sex, pr, diap",
+      "Four covariates: amt, sex, qrs, qrs" = "Four covariates: amt, sex, pr, qrs"
+    )
+  ) |>
   select(
     Model = model,
     `R-Squared` = r2,
-    `Pct. Change from Single Predictor` = pct_change_from_single
+    `Pct. Change from Previous Best Model` = pct_change_from_single
   ) |>
   knitr::kable(
     digits = 3,
@@ -182,7 +192,7 @@ pulp |>
   select(
     Model = model,
     `R-Squared` = r2,
-    `Pct. Change from Single Predictor` = pct_change_from_single
+    `Pct. Change from Previous Best Model` = pct_change_from_single
   ) |>
   knitr::kable(
     digits = 3,
@@ -222,11 +232,11 @@ ffr |>
 
 
 ## Probabilistic topic modeling
-Topic models predict the frequencies of word occurrences across a corpus of documents using latent variables called "topics". Arguably the most famous of such models is Latent Dirichlet Allocation (LDA) [@blei2002lda]. LDA uses a Bayesian probability model to fit topics. In a probabilistic topic modeling framework, $\boldsymbol{Y}$ is a matrix of integers whose $i,j$ entries give the count of word $j$ in document $i$. Under the model, the $i$-th prediction is given by  $\hat{\boldsymbol{y}}_i = n_i \boldsymbol{\theta}_i \cdot \boldsymbol{B}$. Where $\boldsymbol{B}$ is a matrix of latent topic distributions and $\boldsymbol{\theta}_i$ a vector of topic frequencies in the $i$-th document. 
+Topic models predict the frequencies of word occurrences across a corpus of documents using latent variables called "topics". Arguably the most famous of such models is Latent Dirichlet Allocation (LDA) [@blei2002lda]. LDA uses a Bayesian probability model to fit topics. In a probabilistic topic modeling framework, $\boldsymbol{Y}$ is a matrix of integers whose $i,j$ entries give the count of word $j$ in document $i$. Under the model, the $i$-th prediction is given by  $\hat{\boldsymbol{y}}_i = n_i \boldsymbol{\theta}_i \cdot \boldsymbol{B}$, where $\boldsymbol{B}$ is a matrix of latent topic distributions and $\boldsymbol{\theta}_i$ a vector of topic frequencies in the $i$-th document. 
 
-We model 100 and 150 scientific topics from the abstracts of $20,766$  of Small Business Innovation Research (SBIR) grants awarded between 2020 and 2022. After applying common text preprocessing steps---removing stop words, removing very infrequent words, and stripping non-alphabetical characters---the data set contains $21,397$ unique words and $2,975,409$ word occurrences. We use the `tidytext` [@tidytextjoss] and the `tidyverse` [@tidyverse] packages for data pre processing. Modeling is done with the `tidylda` package [@tidylda]---using `tidylda`'s default values for the LDA priors. `tidylda` calculates $R^2$ by calling the `mvrsquared` package, described in the next section. 
+We model 100 and 150 scientific topics from the abstracts of $20,766$ Small Business Innovation Research (SBIR) grants awarded between 2020 and 2022. After applying common text preprocessing steps---removing stop words, removing very infrequent words, and stripping non-alphabetical characters---the data set contains $21,397$ unique words and $2,975,409$ word occurrences. We use the `tidytext` [@tidytextjoss] and the `tidyverse` [@tidyverse] packages for data preprocessing. Modeling is done with the `tidylda` package [@tidylda]---using `tidylda`'s default values for the LDA priors. `tidylda` calculates $R^2$ by calling the `mvrsquared` package, described in the next section. 
 
-The final results are $R^2 = 0.153$ and $R^2 = 0.179$ for the 100 and 150-topic models, respectively, as seen in Table \@ref(tab:topicmodeltable). We also calculate the partial $R^2$ for each topic in both models. Table \@ref(tab:topicmodeltable) includes the top 5 words in topics with the highest and lowest partial $R^2$, respectively.
+The final results are $R^2 = 0.153$ and $R^2 = 0.179$ for the 100 and 150-topic models, respectively, as seen in Table \@ref(tab:topicmodeltable). We also calculate the partial $R^2$ for each topic in both models. To do so, we remove the $k$-th topic from the fitted model and re-normalize each $\boldsymbol{\theta}_i$ to sum to one, rather than refitting the model without that topic. Partial $R^2$ calculated this way may be slightly negative. Table \@ref(tab:topicmodeltable) includes the top 3 words in topics with the highest and lowest partial $R^2$, respectively.
 
 ```{r topicmodeltable}
 
@@ -276,7 +286,7 @@ table |>
   # kableExtra::collapse_rows(1:2)
 ```
 
-Evidence for using $R^2$ for selecting the number of topics to model (i.e., model selection) is mixed. In a second experiment, we explore model selection on a random sample of 1,000 documents from the SBIR corpus. We fit models over a range of 50 to 300 topics---with a step size of 10---using the same specification as above. Figure \@ref(fig:selecttopics) displays the $R^2$ for each model, plotted against the number of topics. Rather than depecting a clear peak---which would be good for model selection---or a monotonically increasing curve---which would be bad---$R^2$ flattens off at about 150 topics. Citing the principle of parsimony, perhaps ~150 topics is a resonable choice. In an earlier work---chapter 4 of @jones2023latent---we explore using our $R^2$ calculation for topic modeling in more detail and find similar results.
+Evidence for using $R^2$ for selecting the number of topics to model (i.e., model selection) is mixed. In a second experiment, we explore model selection on a random sample of 1,000 documents from the SBIR corpus. We fit models over a range of 50 to 300 topics---with a step size of 10---using the same specification as above. Figure \@ref(fig:selecttopics) displays the $R^2$ for each model, plotted against the number of topics. Rather than depicting a clear peak---which would be good for model selection---or a monotonically increasing curve---which would be bad---$R^2$ flattens off at about 150 topics. Citing the principle of parsimony, perhaps ~150 topics is a reasonable choice. In an earlier work---chapter 4 of @jones2023latent---we explore using our $R^2$ calculation for topic modeling in more detail and find similar results.
 
 ```{r selecttopics, fig.cap = "Using R-squared to select the number of topics. Results are mixed. There is neither a peak, nor does the curve monotonically increase.", fig.width = 6, fig.height = 3, fig.alt = "A line chart using R-squared as a selection criteria for the number of topics. Results are mixed. There is neither a peak, nor does the curve monotonically increase."}
 
@@ -292,20 +302,20 @@ est_k$est_k |>
 ```
 
 
-Also discussed in @jones2023latent $R^2$ for multidimensional outcomes applied to topic models is invariant to most properties of the underlying data save one, document length. Shorter documents tend to produce data sets with higher variance in word frequencies across documents. As a result, $R^2$ tends to be lower, owning to the fact that one is modeling noisier data, consistent with the behavior of traditional $R^2$. 
+As also discussed in @jones2023latent, $R^2$ for multidimensional outcomes applied to topic models is invariant to most properties of the underlying data save one, document length. Shorter documents tend to produce data sets with higher variance in word frequencies across documents. As a result, $R^2$ tends to be lower, owing to the fact that one is modeling noisier data, consistent with the behavior of traditional $R^2$. 
 
 # The _mvrsquared_ package
 We have included our $R^2$ calculation in a package, `mvrsquared`, now available on CRAN. `mvrsquared` contains a single function, `calc_rsquared`, whose arguments are as follows:
 
 * `y` is the true outcome. This must be a numeric vector, numeric matrix, or coercible to a sparse matrix of class `dgCMatrix`.
 * `yhat` is the predicted outcome, a vector or matrix, or a list of two matrices whose dot product makes the predicted outcome.
-* `ybar` is the mean of `y` and must be a numeric vector for multidimensional outcomes or a scaler for a traditional $R^2$ calculation.
+* `ybar` is the mean of `y` and must be a numeric vector for multidimensional outcomes or a scalar for a traditional $R^2$ calculation.
 * `return_ss_only` is a logical and controls whether the function returns $R^2$ or $SSE$ and $SST$. Details are described below.
 * `threads` is the number of parallel threads the user wants to use for scaling to large data sets.
 
 A simple example of using `mvrsquared` to calculate $R^2$ for univariate data is below. We use univariate data and the data set `mtcars` for familiarity.
 
-```{r echo = TRUE}
+```{r echo = TRUE, warning = FALSE}
 library(mvrsquared)
 data(mtcars)
 # fit a linear model
@@ -318,7 +328,7 @@ r2_lm
 r2_mv <- calc_rsquared(y = mtcars$mpg, yhat = f$fitted.values)
 r2_mv
 # just to be 100% sure...
-r2_lm == r2_mv
+all.equal(r2_lm, r2_mv)
 ```
 
 When a user wishes to calculate $R^2$, they may either pass `yhat` as matrix (or single vector in the univariate case) of predictions, or they may pass a list with two matrices: `x`, data for the predictor variables, and `w` the linear weights or coefficients of the model. Under the hood, `mvrsquared` will multiply `x` and `w` to obtain `yhat`. (Note that using this method is only valid if a user's model is a linear one.)
@@ -343,14 +353,14 @@ Calculating R-squared this way does lead to a tiny difference in calculation due
 r2_mv2 == r2_lm
 ```
 
-However, the difference is quite small. Below demonstrates that they are the same up to 14 decimal places in this example.
+However, the difference is quite small. Below demonstrates that they are the same up to 13 decimal places in this example.
 
 
 ```{r echo = TRUE}
-round(r2_mv2, 14) == round(r2_lm, 14)
+round(r2_mv2, 13) == round(r2_lm, 13)
 ```
 
-`mvrsquared` uses the `RcppThread` package for parallelism. [@rcppthread] Users tune this behavior with the `threads` argument. In the case where a user has large data---but not so large that it needs to be distributed across machines---setting `threads` to a value greater than one speeds up the calculation. However, in the scenario where the data may be too large to fit one one machine, users can chop up the calculation themselves for cluster computing, set `return_ss_only` equal to `TRUE`, and then re-combine the results into $R^2$ using $1 - \frac{SSE}{SST}$ and obtaining $SSE$ and $SST$ by summing the intermediate results returned by each node. However if one goes this route, they must pre-calculate `ybar` and pass it to the function to be used in each node. If the user does not, SST will be calculated based on means of each batch independently and the resulting r-squared will be incorrect. Below is a trivial example for illustration using `lapply` instead of proper cluster computing.
+`mvrsquared` uses the `RcppThread` package for parallelism. [@rcppthread] Users tune this behavior with the `threads` argument. In the case where a user has large data---but not so large that it needs to be distributed across machines---setting `threads` to a value greater than one speeds up the calculation. However, in the scenario where the data may be too large to fit on one machine, users can chop up the calculation themselves for cluster computing, set `return_ss_only` equal to `TRUE`, and then re-combine the results into $R^2$ using $1 - \frac{SSE}{SST}$ and obtaining $SSE$ and $SST$ by summing the intermediate results returned by each node. However if one goes this route, they must pre-calculate `ybar` and pass it to the function to be used in each node. If the user does not, SST will be calculated based on means of each batch independently and the resulting r-squared will be incorrect. Below is a trivial example for illustration using `lapply` instead of proper cluster computing.
 
 ```{r echo = TRUE}
 batch_size <- 10
@@ -399,7 +409,7 @@ We have shown that $R^2$ can be calculated for multivariate outcomes from a geom
 
 Our multivariate $R^2$ can be used in a number of subfields, some with currently limited model selection tools. In functional regression, various authors have proposed $R^2$-like metrics, see for example approaches taken by @Malfait2003, @Harezlak2007, and @Meyer2015, and references therein. However, there is no generally agreed upon form for the functional $R^2$. Our approach adds to this literature with an alternative that has the added benefit of simplifying to the univariate $R^2$ when $M = 1$. Similarly, there is no single agreed-upon method for selecting the number of latent topics in topic modeling. We explore using $R^2$ for this purpose but believe the evidence for using $R^2$ in this way is mixed.
 
-Viewing $R^2$ as a ratio of distances motivates a new direction for extended definitions of $R^2$. Researchers may wish to explore $R^2$ calculations based other distance measures more appropriate for other settings. For example, if one's model estimates probabilities perhaps Hellinger distance [@hellinger1909new] would be more appropriate. If scale between outcome variables is of concern, maybe an $R^2$ leveraging Mahalanobis distance [@mahalanobis] has advantage over variable normalization as discussed above. 
+Viewing $R^2$ as a ratio of distances motivates a new direction for extended definitions of $R^2$. Researchers may wish to explore $R^2$ calculations based on other distance measures more appropriate for other settings. For example, if one's model estimates probabilities perhaps Hellinger distance [@hellinger1909new] would be more appropriate. If scale between outcome variables is of concern, maybe an $R^2$ leveraging Mahalanobis distance [@mahalanobis] has advantage over variable normalization as discussed above. 
 
 \newpage{}
 # References {-}
