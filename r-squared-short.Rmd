@@ -2,27 +2,17 @@
 title: "A New (Old) Goodness of Fit Metric for Multidimensional Outcomes"
 abstract: >
   This research proposes a new (old) metric for evaluating goodness of fit. The canonical coefficient of determination, R-squared, is useful only for outcomes in one dimension. We propose an extension of the traditional R-squared, valid when one is simultaneously predicting multiple variables. This metric is included in the mvrsquared package, currently on CRAN. We demonstrate its use in several contexts: responses with 2 and 4 dimensions, function-on-function regression, and probabilistic topic modeling. 
-draft: true
-author: 
-  - name: Tommy Jones
-    affiliation: Foundation
-  - name: Mark J. Meyer
-    affiliation: Georgetown University
-date: "`r Sys.Date()`"
+author:
+  - Tommy Jones (Foundation)
+  - Mark J. Meyer (Georgetown University)
 bibliography: [r-squared-short.bib]
-header-includes:
-    - \usepackage{setspace}\doublespacing
-    - \usepackage[utf8]{inputenc}
-    - \usepackage[T1]{fontenc}
-    - \usepackage{amsmath}
-
+geometry: margin=1in
+fontsize: 11pt
+colorlinks: true
 output:
-  - rjtools::rjournal_pdf_article
-  - rjtools::rjournal_html_article
-  # pdf_document:
-  # bookdown::pdf_document2:
-    # number_sections: true
-    # toc: false
+  bookdown::pdf_document2:
+    number_sections: true
+    toc: false
 ---
 
 ```{r setup, include=FALSE}
@@ -407,9 +397,9 @@ r2_mapreduce
 # Discussion
 We have shown that $R^2$ can be calculated for multivariate outcomes from a geometric interpretation of $R^2$ shown in equation (\ref{eqn:r2def1}). Since we use the standard definition of $R^2$, this approach does not alter existing issues motivating alternate definitions of $R^2$ for, e.g., Bayesian models or nonlinear models. It is worth noting that if different outcome variables have considerably different scales, then the $R^2$ calculation may be dominated by the variable with the largest scale. Though discussed briefly below, we leave an exploration of remediation strategies to future work. We have implemented the multivariate $R^2$ metric in Equation (\ref{eqn:r2def2}) in a package for the R programming language called `mvrsquared` [@mvrsquared].
 
-Our multivariate $R^2$ can be used in a number of subfields, some with currently limited model selection tools. In functional regression, various authors have proposed $R^2$-like metrics, see for example approaches taken by [@Malfait2003, @Harezlak2007, @Meyer2015], and references therein. However, there is no generally agreed upon form for the functional $R^2$. Our approach adds to this literature with an alternative that has the added benefit of simplifying to the univariate $R^2$ when $M = 1$. Similarly, there is no single agreed-upon method for selecting the number of latent topics in topic modeling. We explore using $R^2$ for this purpose but believe the evidence for using $R^2$ in this way is mixed.
+Our multivariate $R^2$ can be used in a number of subfields, some with currently limited model selection tools. In functional regression, various authors have proposed $R^2$-like metrics, see for example approaches taken by @Malfait2003, @Harezlak2007, and @Meyer2015, and references therein. However, there is no generally agreed upon form for the functional $R^2$. Our approach adds to this literature with an alternative that has the added benefit of simplifying to the univariate $R^2$ when $M = 1$. Similarly, there is no single agreed-upon method for selecting the number of latent topics in topic modeling. We explore using $R^2$ for this purpose but believe the evidence for using $R^2$ in this way is mixed.
 
 Viewing $R^2$ as a ratio of distances motivates a new direction for extended definitions of $R^2$. Researchers may wish to explore $R^2$ calculations based other distance measures more appropriate for other settings. For example, if one's model estimates probabilities perhaps Hellinger distance [@hellinger1909new] would be more appropriate. If scale between outcome variables is of concern, maybe an $R^2$ leveraging Mahalanobis distance [@mahalanobis] has advantage over variable normalization as discussed above. 
 
 \newpage{}
-# References
+# References {-}
